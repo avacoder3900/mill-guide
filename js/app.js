@@ -11,7 +11,7 @@ const DEFAULTS = {
   ...DEFAULT_CUT,
   tolerance: 0.05, pathTolerance: 0.15, microStep: 0.5, frame: 'tool', units: 'auto', rotation: 0, anchor: 'file',
   // LMS scales: 0.0002" resolution = 5000 counts/inch ≈ 196.85 counts/mm. Verify with the calibrate tool.
-  cal: { x: 196.85, y: 196.85, z: 196.85, invert: { x: false, y: false, z: false } },
+  cal: { x: 196.85, y: 196.85, z: 196.85, invert: { x: false, y: true, z: false } }, // 4190: Y scale counts backwards
 };
 const S = loadSettings();
 function loadSettings() {
@@ -29,7 +29,7 @@ for (const a of ['x', 'y', 'z']) {
   $('cal-' + a).value = S.cal[a];
   $('cal-' + a).addEventListener('change', () => { S.cal[a] = parseFloat($('cal-' + a).value) || 1; save(); });
   $('inv-' + a).checked = S.cal.invert[a];
-  $('inv-' + a).addEventListener('change', () => { S.cal.invert[a] = $('inv-' + a).checked; save(); });
+  $('inv-' + a).addEventListener('change', () => setInvert(a, $('inv-' + a).checked));
 }
 
 // ------------------------------------------------------------ state
@@ -92,6 +92,28 @@ $('cal-apply').onclick = () => {
   S.cal[a] = Math.abs((now - calMark[a]) / d); $('cal-' + a).value = S.cal[a].toFixed(3); save();
   status(`${a.toUpperCase()} = ${S.cal[a].toFixed(3)} counts/mm`);
 };
+
+// Flip an axis's DRO direction. The zero point stays on the same physical spot:
+// machine coords change sign, so the stored zero does too.
+function setInvert(a, on) {
+  if (S.cal.invert[a] === on) return;
+  S.cal.invert[a] = on; save();
+  st.zero[a] = -st.zero[a];
+  if (st.mpos && st.mpos[a] != null) st.mpos[a] = -st.mpos[a];
+  st.trail = [];
+  paintFlips();
+  status(`${a.toUpperCase()} direction ${on ? 'flipped' : 'back to normal'}`);
+  onPosition();
+}
+function paintFlips() {
+  for (const a of ['x', 'y', 'z']) {
+    $('inv-' + a).checked = S.cal.invert[a];
+    const b = $('flip-' + a);
+    b.style.background = S.cal.invert[a] ? 'var(--accent)' : ''; b.style.color = S.cal.invert[a] ? '#111' : '';
+  }
+}
+for (const a of ['x', 'y', 'z']) $('flip-' + a).onclick = () => setInvert(a, !S.cal.invert[a]);
+paintFlips();
 
 // ------------------------------------------------------------ work zero
 function setZero(axes, shift = {}) {

@@ -214,6 +214,7 @@ Close the LMS/TouchDRO app first — only one app can hold the DRO.</p>
     <canvas id="cv"></canvas>
     <div id="view-tools"><button id="btn-fit">Fit</button>
       <span class="rotbox"><button id="vrot-ccw" title="Rotate drawing 90° counter-clockwise">⟲ 90°</button><input id="rot-deg" type="number" step="1" title="Drawing rotation in degrees, counter-clockwise (any angle)"><span>°</span><button id="vrot-cw" title="Rotate drawing 90° clockwise">⟳ 90°</button></span>
+      <span class="rotbox" title="If the tool dot moves the opposite way to the real tool on an axis, tap that axis to flip it"><span>Flip</span><button id="flip-x">X</button><button id="flip-y">Y</button><button id="flip-z">Z</button></span>
       <span class="rotbox"><span>Zero at</span><select id="vanchor" title="Which point of the part is 0,0 — touch off there and press Zero X Y"><option value="file">As drawn</option><option value="bl">↙ Bottom-left</option><option value="br">↘ Bottom-right</option><option value="tl">↖ Top-left</option><option value="tr">↗ Top-right</option><option value="c">⊙ Center</option></select></span><label style="margin:0;gap:4px"><input id="follow" type="checkbox"> Follow tool</label><button id="btn-clear-trail">Clear trail</button></div>
     <div id="dro">
       <div class="ax"><span>X</span><span id="dro-x">—</span></div>

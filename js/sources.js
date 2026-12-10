@@ -30,11 +30,12 @@ export class DroParser {
         const axis = m[1].toLowerCase();
         if (axis === 'w') continue;
         const val = parseFloat(m[3]);
-        if (m[2] || m[3].includes('.')) pos[axis] = val; // already mm
+        const cal = this.getCal();
+        const sign = cal.invert?.[axis] ? -1 : 1;
+        if (m[2] || m[3].includes('.')) pos[axis] = val * sign; // already mm
         else {
           this.lastCounts[axis] = val;
-          const cal = this.getCal();
-          pos[axis] = (val / (cal[axis] || 1)) * (cal.invert?.[axis] ? -1 : 1);
+          pos[axis] = (val / (cal[axis] || 1)) * sign;
         }
       }
     }

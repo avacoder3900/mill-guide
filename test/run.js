@@ -88,7 +88,7 @@ t('DRO parser: TouchDRO counts and mm text', () => {
   p.feed('x2000;y-40', (q) => got.push(q)); p.feed('0;z50;', (q) => got.push(q));
   assert.deepEqual(got[0], { x: 10 }); assert.deepEqual(got[1], { y: 2, z: 0.5 });
   p.feed('X:1.5 Y:-2.25 Z:0\n', (q) => got.push(q));
-  assert.deepEqual(got[2], { x: 1.5, y: -2.25, z: 0 });
+  assert.deepEqual(got[2], { x: 1.5, y: 2.25, z: 0 }); // invert applies to mm text too
 });
 console.log(`\n${n} tests passed · plan: ${plan.stats.features} features, ${plan.stats.steps} steps, travel ${plan.stats.travel.toFixed(1)} mm (greedy ${plan.stats.greedyTravel.toFixed(1)})`);
 import { rotateGeometry } from '../js/geometry.js';
