@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Mill Guide — DRO + DXF</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1a1f25; --line: #2a313a; --text: #e6e9ec; --dim: #8b949e;
+    --accent: #f5b400; --ok: #3fb950; --bad: #f85149; --blue: #4ea1ff; --cut: #ffd75e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 system-ui, Segoe UI, sans-serif; }
+  #app { display: grid; grid-template-columns: 320px 1fr; grid-template-rows: auto 1fr auto; height: 100vh; height: 100dvh; }
+  header { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .5px; }
+  #status { color: var(--dim); font-size: 13px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  aside { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 10px 12px 40px; }
+  aside section { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 0 0 8px; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
+  input[type=number], select { width: 110px; background: #0d1014; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; }
+  button { background: #252c35; color: var(--text); border: 1px solid #38414c; border-radius: 5px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  button.danger { background: #5c1a1a; border-color: var(--bad); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .hint { color: var(--dim); font-size: 12px; margin: 4px 0; }
+  .warn { color: var(--accent); font-size: 12px; margin: 4px 0; }
+  main { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #dro { position: absolute; top: 10px; right: 10px; background: rgba(13,16,20,.92); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 600 26px/1.25 ui-monospace, Consolas, monospace; min-width: 230px; }
+  #dro .ax { display: flex; justify-content: space-between; gap: 14px; }
+  #dro .ax span:first-child { color: var(--dim); }
+  #dro small { display: block; font: 11px system-ui; color: var(--dim); text-align: right; }
+  #dro button { font: 11px system-ui; padding: 2px 6px; }
+  #view-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; }
+  footer { grid-column: 1 / 3; display: grid; grid-template-columns: 170px 1fr auto; align-items: center; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--line); background: #0d1014; min-height: 120px; }
+  #arrow { font-size: 84px; line-height: 1; text-align: center; color: var(--accent); }
+  #headline { font: 700 36px/1.1 system-ui; }
+  #detail { color: var(--dim); font-size: 16px; margin-top: 6px; }
+  #offline { color: var(--bad); font-weight: 600; font-size: 16px; margin-top: 4px; }
+  #stepnav { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 190px; }
+  #progress { font-size: 13px; color: var(--dim); text-align: center; }
+  .arrived #arrow, .arrived #headline { color: var(--ok); }
+  #steplist { max-height: 220px; overflow-y: auto; font: 12px ui-monospace, Consolas, monospace; background: #0d1014; border: 1px solid var(--line); border-radius: 4px; }
+  #steplist div { padding: 2px 6px; cursor: pointer; white-space: nowrap; }
+  #steplist div.cur { background: #3a3000; color: var(--cut); }
+  #steplist div.done { color: #5a6470; }
+  #raw { height: 80px; overflow-y: auto; font: 11px ui-monospace, Consolas, monospace; background: #0d1014; border: 1px solid var(--line); border-radius: 4px; padding: 4px; white-space: pre-wrap; word-break: break-all; color: #9fb3c8; }
+  details summary { cursor: pointer; color: var(--dim); font-size: 12px; margin: 6px 0; }
+  #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(245,180,0,.12); border: 3px dashed var(--accent); font-size: 24px; pointer-events: none; }
+  main.dragging #drop { display: flex; }
+  canvas { touch-action: none; }
+  body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user-select: none; }
+  input, select, #raw { user-select: text; }
+  #btn-menu, #btn-full { display: none; }
+  #scrim { display: none; }
+  /* on-screen jog pad (simulator / GRBL) */
+  #jog { position: absolute; left: 10px; bottom: 10px; display: none; grid-template-columns: repeat(4, 56px); grid-template-rows: repeat(2, 56px); gap: 6px; }
+  #jog.show { display: grid; }
+  #jog button { font-size: 22px; padding: 0; background: rgba(37,44,53,.92); }
+  #jog select { width: 56px; height: 56px; font-size: 14px; padding: 0 2px; }
+
+  /* ---------- tablet / touch ---------- */
+  @media (max-width: 1100px), (pointer: coarse) {
+    #app { grid-template-columns: minmax(0, 1fr); }
+    header { gap: 8px; padding: 6px 8px; }
+    header h1 { white-space: nowrap; }
+    #status { min-width: 0; }
+    header, footer { grid-column: 1; }
+    header .hint { display: none; }
+    #btn-menu, #btn-full { display: inline-block; }
+    header button { min-width: 48px; min-height: 44px; font-size: 20px; padding: 4px 10px; }
+    aside { position: fixed; z-index: 20; top: 0; left: 0; bottom: 0; width: min(380px, 88vw); transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 24px rgba(0,0,0,.6); padding-top: 14px; }
+    body.menu-open aside { transform: none; }
+    body.menu-open #scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0,0,0,.45); }
+    button { min-height: 44px; padding: 8px 14px; font-size: 15px; }
+    input[type=number], select { min-height: 40px; font-size: 16px; width: 120px; }
+    input[type=checkbox] { width: 24px; height: 24px; }
+    label { font-size: 15px; min-height: 40px; }
+    #steplist div { padding: 8px 6px; font-size: 13px; }
+    #view-tools button { min-height: 40px; }
+    #dro { font-size: 24px; min-width: 200px; padding: 6px 10px; }
+    footer { grid-template-columns: 90px 1fr auto; gap: 10px; padding: 8px 12px; min-height: 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #arrow { font-size: 64px; }
+    #headline { font-size: clamp(22px, 4.2vw, 36px); }
+    #detail { font-size: 14px; }
+    #stepnav { min-width: 0; }
+    #stepnav button { min-height: 64px; min-width: 96px; font-size: 18px; }
+  }
+  @media (max-width: 700px) and (orientation: portrait) {
+    footer { grid-template-columns: 64px 1fr; }
+    #stepnav { grid-column: 1 / 3; }
+    #arrow { font-size: 48px; }
+    #dro { font-size: 18px; min-width: 150px; }
+    #view-tools { top: auto; left: auto; bottom: 10px; right: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="btn-menu" title="Setup menu">☰</button>
+    <h1>⚙ MILL GUIDE</h1>
+    <div id="status">Not connected</div>
+    <span class="hint">Space = next/confirm · Backspace = back · F = fit · Esc = stop (CNC)</span>
+    <button id="btn-wake" title="Keep screen on">☀</button>
+    <button id="btn-full" title="Full screen">⛶</button>
+  </header>
+  <div id="scrim"></div>
+
+  <aside>
+    <section>
+      <h2>1 · Position source</h2>
+      <div class="row">
+        <button id="btn-dro" class="primary" title="LMS / TouchDRO Bluetooth DRO (HC-06). Pair it in Windows Bluetooth settings first, then pick its COM port.">Connect DRO</button>
+        <button id="btn-ble" title="BLE board speaking Nordic UART (e.g. future ESP32 encoder reader)">BLE</button>
+        <button id="btn-sim">Simulator</button>
+        <button id="btn-disc" disabled>Disconnect</button>
+      </div>
+      <p class="hint">4190 DRO: first pair <b>HC-06</b> (PIN 1234) in the tablet's / PC's Bluetooth settings. Then tap Connect DRO and pick it.
+On Windows pick the “Standard Serial over Bluetooth” COM port (try the other one if no data). On Android this needs Chrome 137+.
+Close the LMS/TouchDRO app first — only one app can hold the DRO.</p>
+      <details>
+        <summary>DRO calibration & raw data</summary>
+        <label>X counts / mm <input id="cal-x" type="number" step="0.01"></label>
+        <label>Y counts / mm <input id="cal-y" type="number" step="0.01"></label>
+        <label>Z counts / mm <input id="cal-z" type="number" step="0.01"></label>
+        <label>Invert X <input id="inv-x" type="checkbox"></label>
+        <label>Invert Y <input id="inv-y" type="checkbox"></label>
+        <label>Invert Z <input id="inv-z" type="checkbox"></label>
+        <p class="hint">Calibrate: <button id="cal-mark">Mark start</button> then move one axis a known distance:</p>
+        <div class="row"><select id="cal-axis"><option>x</option><option>y</option><option>z</option></select>
+          <input id="cal-dist" type="number" value="25.4" step="0.01"> mm <button id="cal-apply">Apply</button></div>
+        <div id="raw"></div>
+      </details>
+    </section>
+
+    <section>
+      <h2>2 · Drawing</h2>
+      <div class="row"><input id="file" type="file" accept=".dxf" hidden>
+        <button id="btn-open" class="primary">Open DXF…</button>
+        <button id="btn-sample">Sample part</button></div>
+      <label>Units <select id="units"><option value="auto">Auto (from file)</option><option value="mm">mm</option><option value="in">inch</option></select></label>
+      <div id="dxf-info" class="hint">Or drop a .dxf onto the drawing.</div>
+      <div id="dxf-warn"></div>
+    </section>
+
+    <section>
+      <h2>3 · Work zero</h2>
+      <p class="hint">Put the tool on the drawing's 0,0 point (Z: tool touching top of stock), then zero.</p>
+      <div class="row"><button id="zero-xy" class="primary">Zero X Y</button><button id="zero-x">X</button><button id="zero-y">Y</button><button id="zero-z">Z</button></div>
+      <label>Edge-finder zeroing <select id="edge-side">
+        <option value="0">Tool center</option>
+        <option value="x-">Edge finder on LEFT edge</option><option value="x+">Edge finder on RIGHT edge</option>
+        <option value="y-">Edge finder on FRONT edge</option><option value="y+">Edge finder on BACK edge</option>
+      </select></label>
+      <label>Edge finder dia (mm) <input id="edge-dia" type="number" step="0.01" value="5.08"></label>
+      <button id="zero-edge">Zero using edge finder</button>
+    </section>
+
+    <section>
+      <h2>4 · Cut settings</h2>
+      <label>Tool diameter (mm) <input id="toolDia" type="number" step="0.01"></label>
+      <label>Tool side <select id="compensation">
+        <option value="auto">Auto (outside parts, inside holes)</option>
+        <option value="on">On the line</option><option value="outside">Outside</option><option value="inside">Inside</option></select></label>
+      <label>Direction <select id="direction"><option value="conventional">Conventional (manual)</option><option value="climb">Climb</option></select></label>
+      <label>Total depth (mm) <input id="totalDepth" type="number" step="0.05"></label>
+      <label>Depth / pass (mm) <input id="depthPerPass" type="number" step="0.05"></label>
+      <label>Safe Z (mm) <input id="safeZ" type="number" step="0.5"></label>
+      <label>Machine <select id="mode"><option value="manual">Manual handwheels</option><option value="cnc">CNC (steppers)</option></select></label>
+      <label>Feed (mm/min) <input id="feed" type="number" step="10"></label>
+      <label>Plunge feed (mm/min) <input id="plungeFeed" type="number" step="10"></label>
+      <h2 style="margin-top:12px">Guidance</h2>
+      <label>Arrive tolerance (mm) <input id="tolerance" type="number" step="0.01"></label>
+      <label>On-line tolerance (mm) <input id="pathTolerance" type="number" step="0.01"></label>
+      <label>Curve step (mm) <input id="microStep" type="number" step="0.1"></label>
+      <label>Directions as <select id="frame"><option value="tool">Tool moves (vs. part)</option><option value="table">Table moves</option></select></label>
+      <div class="row"><button id="btn-plan" class="primary">Plan job</button></div>
+      <div id="plan-info" class="hint"></div>
+    </section>
+
+    <section>
+      <h2>5 · Steps</h2>
+      <div id="steplist"></div>
+    </section>
+
+    <section>
+      <h2>6 · Automation (GRBL steppers)</h2>
+      <p class="hint">For the X/Y stepper retrofit: a GRBL board over USB. The DRO stays connected as an independent check for lost steps.</p>
+      <div class="row"><button id="btn-grbl">Connect GRBL</button><button id="btn-gcode">Export G-code</button></div>
+      <div class="row"><button id="btn-run" disabled>▶ Run job</button><button id="btn-hold" disabled>⏸ Hold</button><button id="btn-resume" disabled>Resume</button><button id="btn-stop" class="danger" disabled>■ Stop</button></div>
+      <label><span>I checked the path, the stock is clamped, Z is safe</span><input id="run-ok" type="checkbox"></label>
+      <div id="grbl-info" class="hint"></div>
+    </section>
+  </aside>
+
+  <main id="main">
+    <canvas id="cv"></canvas>
+    <div id="view-tools"><button id="btn-fit">Fit</button><label style="margin:0;gap:4px"><input id="follow" type="checkbox"> Follow tool</label><button id="btn-clear-trail">Clear trail</button></div>
+    <div id="dro">
+      <div class="ax"><span>X</span><span id="dro-x">—</span></div>
+      <div class="ax"><span>Y</span><span id="dro-y">—</span></div>
+      <div class="ax"><span>Z</span><span id="dro-z">—</span></div>
+      <small>work coordinates · mm · <span id="dro-src">no source</span></small>
+      <small id="dro-delta"></small>
+    </div>
+    <div id="jog">
+      <button data-j="z+">Z↑</button><button data-j="y+">↑</button><button data-j="z-">Z↓</button>
+      <select id="jog-step"><option value="0.1">0.1</option><option value="1" selected>1</option><option value="10">10</option></select>
+      <button data-j="x-">←</button><button data-j="y-">↓</button><button data-j="x+">→</button><span></span>
+    </div>
+    <div id="drop">Drop DXF</div>
+  </main>
+
+  <footer id="guide">
+    <div id="arrow">·</div>
+    <div><div id="headline">Load a DXF and plan the job</div><div id="detail"></div><div id="offline"></div></div>
+    <div id="stepnav">
+      <div id="progress"></div>
+      <div class="row" style="justify-content:center"><button id="btn-prev">◀ Back</button><button id="btn-next" class="primary">Next ▶</button></div>
+      <label style="justify-content:center"><input id="auto-adv" type="checkbox" checked> auto-advance</label>
+    </div>
+  </footer>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
