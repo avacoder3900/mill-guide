@@ -6,6 +6,6 @@
   "description": "DRO + DXF guidance for a manual mini mill, with a path to GRBL stepper automation",
   "scripts": {
     "start": "node serve.js",
-    "test": "node test/run.js"
+    "test": "node test/run.js && node test/boot.js"
   }
 }
