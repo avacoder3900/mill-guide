@@ -14,11 +14,21 @@ const DEFAULTS = {
   cal: { x: 196.85, y: 196.85, z: 196.85, invert: { x: false, y: true, z: false } }, // 4190: Y scale counts backwards
 };
 const S = loadSettings();
+const SETTINGS_VERSION = 2;
 function loadSettings() {
-  try { const s = JSON.parse(localStorage.getItem('mill-guide') || '{}'); return { ...DEFAULTS, ...s, cal: { ...DEFAULTS.cal, ...(s.cal || {}), invert: { ...DEFAULTS.cal.invert, ...(s.cal?.invert || {}) } } }; }
-  catch { return structuredClone(DEFAULTS); }
+  try {
+    const s = JSON.parse(localStorage.getItem('mill-guide') || '{}');
+    const out = { ...DEFAULTS, ...s, cal: { ...DEFAULTS.cal, ...(s.cal || {}), invert: { ...DEFAULTS.cal.invert, ...(s.cal?.invert || {}) } } };
+    // v2: on the 4190 the Y scale reads backwards relative to the DXF (tool moving
+    // toward the column must move the dot "up"/away on the drawing). Older saved
+    // settings had Y un-flipped — reset it once; Flip Y can still change it after.
+    if ((s.v || 1) < SETTINGS_VERSION) out.cal.invert.y = true;
+    out.v = SETTINGS_VERSION;
+    return out;
+  } catch { return { ...structuredClone(DEFAULTS), v: SETTINGS_VERSION }; }
 }
 const save = () => localStorage.setItem('mill-guide', JSON.stringify(S));
+save();
 
 const NUM_FIELDS = ['toolDia', 'totalDepth', 'depthPerPass', 'safeZ', 'feed', 'plungeFeed', 'tolerance', 'pathTolerance', 'microStep'];
 const SEL_FIELDS = ['compensation', 'direction', 'mode', 'frame', 'units'];
