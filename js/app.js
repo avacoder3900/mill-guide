@@ -155,13 +155,16 @@ function loadGeometry() {
 }
 
 // rotation (stays set for the next drawing too — shown next to the buttons)
-const paintRot = () => { $('rot-val').textContent = `${S.rotation}°`; };
+const paintRot = () => { $('rot-val').textContent = `${S.rotation}°`; if (document.activeElement !== $('rot-deg')) $('rot-deg').value = S.rotation; };
 function rotate(by) {
   S.rotation = (((S.rotation + by) % 360) + 360) % 360; save(); paintRot();
   if (st.dxfText) { loadGeometry(); fit(); }
 }
 $('rot-ccw').onclick = () => rotate(90);
 $('rot-cw').onclick = () => rotate(-90);
+$('vrot-ccw').onclick = () => rotate(90);
+$('vrot-cw').onclick = () => rotate(-90);
+$('rot-deg').addEventListener('change', () => { const v = parseFloat($('rot-deg').value); if (Number.isFinite(v)) rotate(v - S.rotation); });
 paintRot();
 
 // ------------------------------------------------------------ planning

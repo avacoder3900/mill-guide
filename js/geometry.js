@@ -322,9 +322,15 @@ export function distToPolygon(p, P) {
 // Rotate a drawing by a multiple of 90° (CCW positive), keeping the lower-left
 // corner of its bounding box where it was — so a zero set on that corner still holds.
 export function rotateGeometry(geom, deg) {
-  const q = (((Math.round(deg / 90) % 4) + 4) % 4);
-  if (!q) return geom;
-  const rot = (p) => (q === 1 ? { x: -p.y, y: p.x } : q === 2 ? { x: -p.x, y: -p.y } : { x: p.y, y: -p.x });
+  const d = (((deg % 360) + 360) % 360);
+  if (!d) return geom;
+  const q = d / 90;
+  let rot;
+  if (Number.isInteger(q)) rot = (p) => (q === 1 ? { x: -p.y, y: p.x } : q === 2 ? { x: -p.x, y: -p.y } : { x: p.y, y: -p.x }); // exact
+  else {
+    const c = Math.cos((d * Math.PI) / 180), s = Math.sin((d * Math.PI) / 180);
+    rot = (p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c });
+  }
   const b0 = bounds([...geom.paths.map((p) => p.pts), geom.points]);
   const paths = geom.paths.map((p) => ({ ...p, pts: p.pts.map(rot) }));
   const points = geom.points.map(rot);

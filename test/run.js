@@ -102,3 +102,11 @@ import { rotateGeometry } from '../js/geometry.js';
   assert.deepEqual(rotateGeometry(rotateGeometry(g, 90), -90).points[0], { x: 70, y: 5 });
   console.log('ok rotate 90 CCW keeps lower-left corner');
 }
+{
+  const g = { paths: [{ pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], closed: true }], points: [] };
+  const r = rotateGeometry(g, 45);
+  const xs = r.paths[0].pts.map(p => p.x);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 10 * Math.SQRT2) < 1e-9);
+  assert.ok(Math.abs(Math.min(...xs)) < 1e-9);
+  console.log('ok rotate any angle (45°)');
+}
