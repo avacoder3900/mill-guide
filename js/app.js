@@ -13,8 +13,8 @@ const DEFAULTS = {
   // LMS scales: 0.0002" resolution = 5000 counts/inch ≈ 196.85 counts/mm. Verify with the calibrate tool.
   cal: { x: 196.85, y: 196.85, z: 196.85, invert: { x: false, y: true, z: false } }, // 4190: Y scale counts backwards
 };
-const S = loadSettings();
 const SETTINGS_VERSION = 2;
+const S = loadSettings();
 function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem('mill-guide') || '{}');
