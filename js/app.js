@@ -556,5 +556,15 @@ try {
   if (last?.text) { openDxf(last.text, last.name); setTimeout(fit, 50); }
 } catch { /* ignore */ }
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => reg.update()).catch(() => {});
+  // a newer version took over: offer a reload (never automatic — it would lose the work zero mid-job)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    $('btn-update').style.display = 'inline-block';
+    status('A new version of Mill Guide is ready — tap ⟳ Update when you are not mid-cut (you will need to re-zero).');
+  });
+}
+$('btn-update').onclick = () => location.reload();
 update();
