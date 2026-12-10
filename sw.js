@@ -1,5 +1,5 @@
 // Offline support: serve the app from cache, refresh the cache in the background.
-const CACHE = 'mill-guide-v3';
+const CACHE = 'mill-guide-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'js/app.js', 'js/geometry.js', 'js/planner.js', 'js/guidance.js', 'js/sources.js', 'samples/test-part.dxf', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });

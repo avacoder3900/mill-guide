@@ -148,6 +148,10 @@ Close the LMS/TouchDRO app first — only one app can hold the DRO.</p>
         <button id="btn-open" class="primary">Open DXF…</button>
         <button id="btn-sample">Sample part</button></div>
       <label>Units <select id="units"><option value="auto">Auto (from file)</option><option value="mm">mm</option><option value="in">inch</option></select></label>
+      <div class="row" style="align-items:center"><span class="hint" style="margin:0">Rotate</span>
+        <button id="rot-ccw" title="Rotate 90° counter-clockwise">⟲ 90°</button>
+        <button id="rot-cw" title="Rotate 90° clockwise">⟳ 90°</button>
+        <span id="rot-val" class="hint" style="margin:0">0°</span></div>
       <div id="dxf-info" class="hint">Or drop a .dxf onto the drawing.</div>
       <div id="dxf-warn"></div>
     </section>

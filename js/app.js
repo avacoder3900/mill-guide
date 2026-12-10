@@ -1,5 +1,5 @@
 // app.js — UI wiring: sources → work coordinates → guidance; DXF → plan → canvas.
-import { parseDXF, unitScale, primitivesToPaths, bounds } from './geometry.js';
+import { parseDXF, unitScale, primitivesToPaths, bounds, rotateGeometry } from './geometry.js';
 import { planJob, toGcode, DEFAULT_CUT } from './planner.js';
 import { guide } from './guidance.js';
 import { SimulatorSource, SerialDroSource, BleDroSource, GrblController } from './sources.js';
@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 // ------------------------------------------------------------ settings
 const DEFAULTS = {
   ...DEFAULT_CUT,
-  tolerance: 0.05, pathTolerance: 0.15, microStep: 0.5, frame: 'tool', units: 'auto',
+  tolerance: 0.05, pathTolerance: 0.15, microStep: 0.5, frame: 'tool', units: 'auto', rotation: 0,
   // LMS scales: 0.0002" resolution = 5000 counts/inch ≈ 196.85 counts/mm. Verify with the calibrate tool.
   cal: { x: 196.85, y: 196.85, z: 196.85, invert: { x: false, y: false, z: false } },
 };
@@ -142,7 +142,7 @@ function loadGeometry() {
     let scale = S.units === 'mm' ? 1 : S.units === 'in' ? 25.4 : unitScale(parsed.insunits);
     const msgs = [...parsed.warnings];
     if (scale == null) { scale = 1; msgs.unshift('File has no units set — assuming mm. Change “Units” if it is in inches.'); }
-    st.geom = primitivesToPaths(parsed.primitives, scale);
+    st.geom = rotateGeometry(primitivesToPaths(parsed.primitives, scale), S.rotation);
     const b = bounds([...st.geom.paths.map(p => p.pts), st.geom.points]);
     $('dxf-info').textContent = `${st.dxfName}: ${st.geom.paths.length} contours, ${st.geom.points.length} points · ${(b.maxX - b.minX).toFixed(2)} × ${(b.maxY - b.minY).toFixed(2)} mm · origin at (${b.minX.toFixed(1)}, ${b.minY.toFixed(1)}) → (${b.maxX.toFixed(1)}, ${b.maxY.toFixed(1)})`;
     for (const m of msgs) warn.insertAdjacentHTML('beforeend', `<div class="warn">⚠ ${m}</div>`);
@@ -153,6 +153,16 @@ function loadGeometry() {
   }
   update();
 }
+
+// rotation (stays set for the next drawing too — shown next to the buttons)
+const paintRot = () => { $('rot-val').textContent = `${S.rotation}°`; };
+function rotate(by) {
+  S.rotation = (((S.rotation + by) % 360) + 360) % 360; save(); paintRot();
+  if (st.dxfText) { loadGeometry(); fit(); }
+}
+$('rot-ccw').onclick = () => rotate(90);
+$('rot-cw').onclick = () => rotate(-90);
+paintRot();
 
 // ------------------------------------------------------------ planning
 $('btn-plan').onclick = () => { replan(); update(); };

@@ -91,3 +91,14 @@ t('DRO parser: TouchDRO counts and mm text', () => {
   assert.deepEqual(got[2], { x: 1.5, y: -2.25, z: 0 });
 });
 console.log(`\n${n} tests passed · plan: ${plan.stats.features} features, ${plan.stats.steps} steps, travel ${plan.stats.travel.toFixed(1)} mm (greedy ${plan.stats.greedyTravel.toFixed(1)})`);
+import { rotateGeometry } from '../js/geometry.js';
+{
+  const g = { paths: [{ pts: [{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: 50 }, { x: 0, y: 50 }], closed: true }], points: [{ x: 70, y: 5 }] };
+  const r = rotateGeometry(g, 90);
+  const xs = r.paths[0].pts.map(p => p.x), ys = r.paths[0].pts.map(p => p.y);
+  assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [0, 50, 0, 80]);
+  // CCW: a point near the bottom-right ends up near the top-right
+  assert.deepEqual(r.points[0], { x: 45, y: 70 });
+  assert.deepEqual(rotateGeometry(rotateGeometry(g, 90), -90).points[0], { x: 70, y: 5 });
+  console.log('ok rotate 90 CCW keeps lower-left corner');
+}
