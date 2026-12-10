@@ -339,3 +339,15 @@ export function rotateGeometry(geom, deg) {
   const mv = (p) => ({ x: p.x + dx, y: p.y + dy });
   return { paths: paths.map((p) => ({ ...p, pts: p.pts.map(mv) })), points: points.map(mv) };
 }
+
+// Move the drawing so a chosen corner (or the center) of its bounding box is 0,0.
+// anchor: 'file' (as drawn) | 'bl' | 'br' | 'tl' | 'tr' | 'c'
+export function anchorGeometry(geom, anchor) {
+  if (!anchor || anchor === 'file') return geom;
+  const b = bounds([...geom.paths.map((p) => p.pts), geom.points]);
+  if (!Number.isFinite(b.minX)) return geom;
+  const ox = anchor === 'c' ? (b.minX + b.maxX) / 2 : anchor[1] === 'l' ? b.minX : b.maxX;
+  const oy = anchor === 'c' ? (b.minY + b.maxY) / 2 : anchor[0] === 'b' ? b.minY : b.maxY;
+  const mv = (p) => ({ x: p.x - ox, y: p.y - oy });
+  return { paths: geom.paths.map((p) => ({ ...p, pts: p.pts.map(mv) })), points: geom.points.map(mv) };
+}

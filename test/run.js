@@ -110,3 +110,12 @@ import { rotateGeometry } from '../js/geometry.js';
   assert.ok(Math.abs(Math.min(...xs)) < 1e-9);
   console.log('ok rotate any angle (45°)');
 }
+import { anchorGeometry } from '../js/geometry.js';
+{
+  const g = { paths: [{ pts: [{ x: 10, y: 20 }, { x: 90, y: 20 }, { x: 90, y: 70 }, { x: 10, y: 70 }], closed: true }], points: [{ x: 15, y: 25 }] };
+  assert.deepEqual(anchorGeometry(g, 'bl').points[0], { x: 5, y: 5 });
+  assert.deepEqual(anchorGeometry(g, 'tr').points[0], { x: -75, y: -45 });
+  assert.deepEqual(anchorGeometry(g, 'c').points[0], { x: -35, y: -20 });
+  assert.equal(anchorGeometry(g, 'file'), g);
+  console.log('ok zero-at-corner anchors');
+}
